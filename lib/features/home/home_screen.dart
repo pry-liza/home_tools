@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -13,8 +14,6 @@ class HomeScreen extends StatelessWidget {
     this.onNavigateToHistory,
   });
 
-  // Hardcoded-дані відповідно до п. 4.2 методичних вказівок та макетів Figma
-  static const String _userName = 'Oleh';
   static const int _totalTools = 12;
   static const int _inUseTools = 3;
   static const int _needsRepairTools = 2;
@@ -45,33 +44,48 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Шапка профілю користувача
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppTheme.primaryYellow,
-                  child: const Icon(Icons.person, color: AppTheme.darkCharcoal),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // Шапка профілю користувача з реальними даними із FirebaseAuth
+            Builder(
+              builder: (context) {
+                final user = FirebaseAuth.instance.currentUser;
+                final userName = (user?.displayName != null && user!.displayName!.isNotEmpty)
+                    ? user.displayName!
+                    : 'Oleh';
+                final photoUrl = user?.photoURL;
+
+                return Row(
                   children: [
-                    const Text(
-                      'Good morning,',
-                      style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppTheme.primaryYellow,
+                      backgroundImage: (photoUrl != null && photoUrl.isNotEmpty)
+                          ? NetworkImage(photoUrl)
+                          : null,
+                      child: (photoUrl == null || photoUrl.isEmpty)
+                          ? const Icon(Icons.person, color: AppTheme.darkCharcoal)
+                          : null,
                     ),
-                    Text(
-                      _userName,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.darkCharcoal,
-                      ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Good morning,',
+                          style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                        ),
+                        Text(
+                          userName,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.darkCharcoal,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
             const SizedBox(height: 20),
 
@@ -218,7 +232,7 @@ class HomeScreen extends StatelessWidget {
                   label: 'New tool',
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Перехід до створення інструмента (Лаб. №4)')),
+                      const SnackBar(content: Text('Перехід до створення інструмента (Лаб. №5)')),
                     );
                   },
                 ),
@@ -270,7 +284,8 @@ class HomeScreen extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: _recentActivities.length,
-                separatorBuilder: (_, __) => const Divider(height: 1, color: AppTheme.borderLight),
+                separatorBuilder: (context, index) =>
+                    const Divider(height: 1, color: AppTheme.borderLight),
                 itemBuilder: (context, index) {
                   final item = _recentActivities[index];
                   return ListTile(

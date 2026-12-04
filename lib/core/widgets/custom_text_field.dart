@@ -9,6 +9,8 @@ class CustomTextField extends StatefulWidget {
   final TextEditingController? controller;
   final String? helperText;
   final TextInputType keyboardType;
+  final String? Function(String?)? validator;
+  final bool enabled;
 
   const CustomTextField({
     super.key,
@@ -19,6 +21,8 @@ class CustomTextField extends StatefulWidget {
     this.controller,
     this.helperText,
     this.keyboardType = TextInputType.text,
+    this.validator,
+    this.enabled = true,
   });
 
   @override
@@ -42,8 +46,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
+        TextFormField(
           controller: widget.controller,
+          enabled: widget.enabled,
+          validator: widget.validator,
           obscureText: widget.isPassword ? _obscureText : false,
           keyboardType: widget.keyboardType,
           style: const TextStyle(fontSize: 15, color: AppTheme.darkCharcoal),
@@ -53,6 +59,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
             filled: true,
             fillColor: AppTheme.surface,
             prefixIcon: Icon(widget.prefixIcon, color: AppTheme.textSecondary, size: 20),
+            errorMaxLines: 2,
+            errorStyle: const TextStyle(
+              color: AppTheme.dangerRed,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
             suffixIcon: widget.isPassword
                 ? IconButton(
                     icon: Icon(
@@ -79,6 +91,14 @@ class _CustomTextFieldState extends State<CustomTextField> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: AppTheme.darkCharcoal, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppTheme.dangerRed, width: 1.5),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppTheme.dangerRed, width: 1.5),
             ),
           ),
         ),

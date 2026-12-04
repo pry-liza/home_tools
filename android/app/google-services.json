@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "349960413995",
+    "project_id": "hometools-74700",
+    "storage_bucket": "hometools-74700.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349960413995:android:d1d9c9cf1b7cbf2f381b6e",
+        "android_client_info": {
+          "package_name": "com.example.home_tools"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhac4y6yvxovKwNuSzsFZdkFO0YmSMif0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
