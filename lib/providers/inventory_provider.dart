@@ -1,9 +1,20 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../data/models/tool_models.dart';
+import '../data/repositories/inventory_repository.dart';
+import '../data/repositories/storage_repository.dart';
 import '../data/services/preferences_service.dart';
 
 class InventoryProvider extends ChangeNotifier {
   final PreferencesService _prefsService = PreferencesService();
+  final InventoryRepository _inventoryRepo = InventoryRepository();
+  final StorageRepository _storageRepo = StorageRepository();
+
+  StreamSubscription<User?>? _authSub;
+  StreamSubscription<List<StorageLocation>>? _locationsSub;
+  StreamSubscription<List<ToolItem>>? _toolsSub;
+  StreamSubscription<List<UsageHistoryLog>>? _historySub;
 
   String _selectedCategory = 'All';
   String _statusFilter = 'All'; // 'All', 'Taken', 'NeedRepair'
@@ -11,169 +22,20 @@ class InventoryProvider extends ChangeNotifier {
   String _historyFilter = 'All';
   String? _localAvatarPath;
 
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  List<StorageLocation> _locations = [];
+  List<ToolItem> _tools = [];
+  List<UsageHistoryLog> _historyLogs = [];
+
   String get selectedCategory => _selectedCategory;
   String get statusFilter => _statusFilter;
   String get searchQuery => _searchQuery;
   String get historyFilter => _historyFilter;
   String? get localAvatarPath => _localAvatarPath;
-
-  InventoryProvider() {
-    _loadPreferences();
-  }
-
-  Future<void> _loadPreferences() async {
-    _selectedCategory = await _prefsService.getDefaultCategory();
-    _localAvatarPath = await _prefsService.getLocalAvatarPath();
-    notifyListeners();
-  }
-
-  Future<void> setLocalAvatar(String? path) async {
-    _localAvatarPath = path;
-    await _prefsService.setLocalAvatarPath(path);
-    notifyListeners();
-  }
-
-  final List<StorageLocation> _locations = [
-    const StorageLocation(
-      id: 'loc_garage',
-      title: 'Garage',
-      description: 'Metal shelving unit by the gate, 4 shelves',
-      imageUrl: 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=600',
-    ),
-    const StorageLocation(
-      id: 'loc_pantry',
-      title: 'Pantry',
-      description: 'Cabinet №2, plastic organizer boxes',
-      imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600',
-    ),
-    const StorageLocation(
-      id: 'loc_balcony',
-      title: 'Balcony',
-      description: 'Compact wooden rack for garden tools',
-      imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600',
-    ),
-  ];
-
-  final List<ToolItem> _tools = [
-    const ToolItem(
-      id: 't1',
-      code: 'IH-001',
-      name: 'Drill/screwdriver',
-      modelSubtitle: 'Makita DF333D',
-      category: 'Electrical',
-      locationId: 'loc_pantry',
-      condition: ToolCondition.good,
-      status: ToolStatus.taken,
-      imageUrl: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600',
-      borrowerName: 'Oleh',
-      expectedReturnDate: '12.12.2026',
-    ),
-    const ToolItem(
-      id: 't2',
-      code: 'IH-002',
-      name: 'Mechanical hammer',
-      modelSubtitle: 'Stanley FatMax 500g',
-      category: 'Manual',
-      locationId: 'loc_garage',
-      condition: ToolCondition.good,
-      status: ToolStatus.available,
-      imageUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=600',
-    ),
-    const ToolItem(
-      id: 't3',
-      code: 'IH-003',
-      name: 'Electric jigsaw',
-      modelSubtitle: 'Bosch PST 650',
-      category: 'Electrical',
-      locationId: 'loc_garage',
-      condition: ToolCondition.needRepair,
-      status: ToolStatus.available,
-      imageUrl: 'https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=600',
-    ),
-    const ToolItem(
-      id: 't4',
-      code: 'IH-004',
-      name: 'Screwdriver set',
-      modelSubtitle: 'Wera Kraftform 12 pcs',
-      category: 'Manual',
-      locationId: 'loc_pantry',
-      condition: ToolCondition.worn,
-      status: ToolStatus.taken,
-      imageUrl: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?w=600',
-      borrowerName: 'Maria',
-      expectedReturnDate: '15.12.2026',
-    ),
-    const ToolItem(
-      id: 't5',
-      code: 'IH-005',
-      name: 'Secateurs',
-      modelSubtitle: 'Fiskars Bypass P26',
-      category: 'Garden',
-      locationId: 'loc_balcony',
-      condition: ToolCondition.good,
-      status: ToolStatus.available,
-      imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600',
-    ),
-  ];
-
-  final List<UsageHistoryLog> _historyLogs = [
-    const UsageHistoryLog(
-      id: 'h1',
-      toolId: 't1',
-      toolName: 'Drill/screwdriver',
-      toolImageUrl: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600',
-      borrowerName: 'Oleh',
-      takenDate: '01.12.2026',
-      expectedReturnDate: '12.12.2026',
-      notes: 'Installing shelves in hallway',
-    ),
-    const UsageHistoryLog(
-      id: 'h2',
-      toolId: 't4',
-      toolName: 'Screwdriver set',
-      toolImageUrl: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?w=600',
-      borrowerName: 'Maria',
-      takenDate: '02.12.2026',
-      expectedReturnDate: '15.12.2026',
-      notes: 'Assembling kitchen cabinet',
-    ),
-    const UsageHistoryLog(
-      id: 'h3',
-      toolId: 't2',
-      toolName: 'Mechanical hammer',
-      toolImageUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=600',
-      borrowerName: 'Andrii',
-      takenDate: '20.11.2026',
-      expectedReturnDate: '25.11.2026',
-      returnedDate: '24.11.2026, 17:30',
-      notes: 'Repairing garden fence',
-      conditionAfterReturn: ToolCondition.good,
-    ),
-    const UsageHistoryLog(
-      id: 'h4',
-      toolId: 't3',
-      toolName: 'Electric jigsaw',
-      toolImageUrl: 'https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=600',
-      borrowerName: 'Maria',
-      takenDate: '15.11.2026',
-      expectedReturnDate: '20.11.2026',
-      returnedDate: '21.11.2026, 12:00',
-      notes: 'Cutting shelves for wardrobe',
-      conditionAfterReturn: ToolCondition.needRepair,
-    ),
-    const UsageHistoryLog(
-      id: 'h5',
-      toolId: 't5',
-      toolName: 'Secateurs',
-      toolImageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600',
-      borrowerName: 'Oleh',
-      takenDate: '02.11.2026',
-      expectedReturnDate: '06.11.2026',
-      returnedDate: '05.11.2026, 09:15',
-      notes: 'Trimming balcony plants',
-      conditionAfterReturn: ToolCondition.good,
-    ),
-  ];
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
   List<StorageLocation> get locations => List.unmodifiable(_locations);
   List<ToolItem> get allTools => List.unmodifiable(_tools);
@@ -184,6 +46,116 @@ class InventoryProvider extends ChangeNotifier {
       _tools.where((t) => t.status == ToolStatus.taken).length;
   int get needsRepairCount =>
       _tools.where((t) => t.condition == ToolCondition.needRepair).length;
+
+  InventoryProvider() {
+    _loadPreferences();
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user != null) {
+        _subscribeToFirestore();
+      } else {
+        _cancelFirestoreSubs();
+        _locations = [];
+        _tools = [];
+        _historyLogs = [];
+        notifyListeners();
+      }
+    });
+  }
+
+  Future<void> _loadPreferences() async {
+    _selectedCategory = await _prefsService.getDefaultCategory();
+    _localAvatarPath = await _prefsService.getLocalAvatarPath();
+    notifyListeners();
+  }
+
+  void _subscribeToFirestore() {
+    _cancelFirestoreSubs();
+    _setLoading(true);
+
+    _locationsSub = _inventoryRepo.watchLocations().listen(
+      (data) {
+        _locations = data;
+        _isLoading = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _errorMessage = 'Failed to load locations: $e';
+        _isLoading = false;
+        notifyListeners();
+      },
+    );
+
+    _toolsSub = _inventoryRepo.watchTools().listen(
+      (data) {
+        _tools = data;
+        _isLoading = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _errorMessage = 'Failed to load tools: $e';
+        _isLoading = false;
+        notifyListeners();
+      },
+    );
+
+    _historySub = _inventoryRepo.watchHistory().listen(
+      (data) {
+        _historyLogs = data;
+        notifyListeners();
+      },
+      onError: (e) {
+        _errorMessage = 'Failed to load history: $e';
+        notifyListeners();
+      },
+    );
+  }
+
+  void _cancelFirestoreSubs() {
+    _locationsSub?.cancel();
+    _toolsSub?.cancel();
+    _historySub?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    _cancelFirestoreSubs();
+    super.dispose();
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    if (value) _errorMessage = null;
+    notifyListeners();
+  }
+
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  Future<void> setLocalAvatar(String? path) async {
+    if (path != null && path.isNotEmpty) {
+      // Якщо вибрано локальне фото — завантажуємо в хмарне сховище
+      try {
+        final uploadedUrl = await _storageRepo.uploadImage(
+          localPath: path,
+          folder: 'avatars',
+        );
+        await FirebaseAuth.instance.currentUser?.updatePhotoURL(uploadedUrl);
+        await FirebaseAuth.instance.currentUser?.reload();
+        _localAvatarPath = null;
+        await _prefsService.setLocalAvatarPath(null);
+      } catch (e) {
+        _localAvatarPath = path;
+        await _prefsService.setLocalAvatarPath(path);
+      }
+    } else {
+      _localAvatarPath = null;
+      await _prefsService.setLocalAvatarPath(null);
+    }
+    notifyListeners();
+  }
 
   List<ToolItem> get filteredTools {
     return _tools.where((tool) {
@@ -211,6 +183,14 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   StorageLocation getLocationById(String id) {
+    if (_locations.isEmpty) {
+      return const StorageLocation(
+        id: 'default',
+        title: 'Unknown',
+        description: '',
+        imageUrl: '',
+      );
+    }
     return _locations.firstWhere(
       (loc) => loc.id == id,
       orElse: () => _locations.first,
@@ -248,106 +228,149 @@ class InventoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addTool({
+  // --- CRUD ДЛЯ ІНСТРУМЕНТІВ ---
+  Future<void> addTool({
     required String name,
     String modelSubtitle = '',
     required String category,
     required String locationId,
     required ToolCondition condition,
     required String imageUrl,
-  }) {
-    final nextNum = (_tools.length + 1).toString().padLeft(3, '0');
-    final newTool = ToolItem(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      code: 'IH-$nextNum',
-      name: name.trim(),
-      modelSubtitle: modelSubtitle.trim(),
-      category: category,
-      locationId: locationId,
-      condition: condition,
-      status: ToolStatus.available,
-      imageUrl: imageUrl.trim().isEmpty
-          ? 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=600'
-          : imageUrl.trim(),
-    );
-    _tools.insert(0, newTool);
-    notifyListeners();
-  }
-
-  void updateTool(ToolItem updated) {
-    final index = _tools.indexWhere((t) => t.id == updated.id);
-    if (index != -1) {
-      _tools[index] = updated;
-      notifyListeners();
+  }) async {
+    _setLoading(true);
+    try {
+      final uploadedUrl = await _storageRepo.uploadImage(
+        localPath: imageUrl,
+        folder: 'tools',
+      );
+      final nextNum = (_tools.length + 1).toString().padLeft(3, '0');
+      final newTool = ToolItem(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        code: 'IH-$nextNum',
+        name: name.trim(),
+        modelSubtitle: modelSubtitle.trim(),
+        category: category,
+        locationId: locationId,
+        condition: condition,
+        status: ToolStatus.available,
+        imageUrl: uploadedUrl.trim().isEmpty
+            ? 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=600'
+            : uploadedUrl.trim(),
+      );
+      await _inventoryRepo.addTool(newTool);
+    } catch (e) {
+      _errorMessage = 'Failed to add tool: $e';
+    } finally {
+      _setLoading(false);
     }
   }
 
-  void deleteTool(String toolId) {
-    _tools.removeWhere((t) => t.id == toolId);
-    _historyLogs.removeWhere((l) => l.toolId == toolId);
-    notifyListeners();
+  Future<void> updateTool(ToolItem updated) async {
+    _setLoading(true);
+    try {
+      final uploadedUrl = await _storageRepo.uploadImage(
+        localPath: updated.imageUrl,
+        folder: 'tools',
+      );
+      await _inventoryRepo.updateTool(updated.copyWith(imageUrl: uploadedUrl));
+    } catch (e) {
+      _errorMessage = 'Failed to update tool: $e';
+    } finally {
+      _setLoading(false);
+    }
   }
 
-  void addLocation({
+  Future<void> deleteTool(String toolId) async {
+    _setLoading(true);
+    try {
+      await _inventoryRepo.deleteTool(toolId);
+    } catch (e) {
+      _errorMessage = 'Failed to delete tool: $e';
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // --- CRUD ДЛЯ ЛОКАЦІЙ ---
+  Future<void> addLocation({
     required String title,
     required String description,
     String? imageUrl,
-  }) {
-    final resolvedImage = (imageUrl == null || imageUrl.trim().isEmpty)
-        ? 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=600'
-        : imageUrl.trim();
-    _locations.add(
-      StorageLocation(
+  }) async {
+    _setLoading(true);
+    try {
+      final rawUrl = imageUrl?.trim() ?? '';
+      final uploadedUrl = rawUrl.isEmpty
+          ? 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=600'
+          : await _storageRepo.uploadImage(
+              localPath: rawUrl,
+              folder: 'locations',
+            );
+      final location = StorageLocation(
         id: 'loc_${DateTime.now().millisecondsSinceEpoch}',
         title: title.trim(),
         description: description.trim(),
-        imageUrl: resolvedImage,
-      ),
-    );
-    notifyListeners();
+        imageUrl: uploadedUrl,
+      );
+      await _inventoryRepo.addLocation(location);
+    } catch (e) {
+      _errorMessage = 'Failed to add location: $e';
+    } finally {
+      _setLoading(false);
+    }
   }
 
-  void updateLocation({
+  Future<void> updateLocation({
     required String id,
     required String title,
     required String description,
     required String imageUrl,
-  }) {
-    final index = _locations.indexWhere((loc) => loc.id == id);
-    if (index != -1) {
-      _locations[index] = StorageLocation(
+  }) async {
+    _setLoading(true);
+    try {
+      final uploadedUrl = await _storageRepo.uploadImage(
+        localPath: imageUrl,
+        folder: 'locations',
+      );
+      final location = StorageLocation(
         id: id,
         title: title.trim(),
         description: description.trim(),
-        imageUrl: imageUrl.trim(),
+        imageUrl: uploadedUrl.trim(),
       );
-      notifyListeners();
+      await _inventoryRepo.updateLocation(location);
+    } catch (e) {
+      _errorMessage = 'Failed to update location: $e';
+    } finally {
+      _setLoading(false);
     }
   }
 
-  void borrowTool({
+  // --- ВИДАЧА ТА ПОВЕРНЕННЯ ---
+  Future<void> borrowTool({
     required String toolId,
     required String borrowerName,
     required String expectedReturnDate,
     required String notes,
-  }) {
+  }) async {
     final index = _tools.indexWhere((t) => t.id == toolId);
     if (index == -1) return;
 
-    final tool = _tools[index];
-    _tools[index] = tool.copyWith(
-      status: ToolStatus.taken,
-      borrowerName: borrowerName.trim(),
-      expectedReturnDate: expectedReturnDate.trim(),
-    );
+    _setLoading(true);
+    try {
+      final tool = _tools[index];
+      final updatedTool = tool.copyWith(
+        status: ToolStatus.taken,
+        borrowerName: borrowerName.trim(),
+        expectedReturnDate: expectedReturnDate.trim(),
+      );
+      await _inventoryRepo.updateTool(updatedTool);
 
-    final now = DateTime.now();
-    final todayStr =
-        '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
+      final now = DateTime.now();
+      final todayStr =
+          '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
 
-    _historyLogs.insert(
-      0,
-      UsageHistoryLog(
+      final log = UsageHistoryLog(
         id: 'h_${now.millisecondsSinceEpoch}',
         toolId: tool.id,
         toolName: tool.name,
@@ -356,38 +379,50 @@ class InventoryProvider extends ChangeNotifier {
         takenDate: todayStr,
         expectedReturnDate: expectedReturnDate.trim(),
         notes: notes.trim(),
-      ),
-    );
-    notifyListeners();
+      );
+      await _inventoryRepo.addHistoryLog(log);
+    } catch (e) {
+      _errorMessage = 'Failed to borrow tool: $e';
+    } finally {
+      _setLoading(false);
+    }
   }
 
-  void returnTool({
+  Future<void> returnTool({
     required String toolId,
     required ToolCondition conditionAfterReturn,
-  }) {
-    final toolIndex = _tools.indexWhere((t) => t.id == toolId);
-    if (toolIndex != -1) {
-      _tools[toolIndex] = _tools[toolIndex].copyWith(
-        status: ToolStatus.available,
-        condition: conditionAfterReturn,
-        clearBorrower: true,
-      );
-    }
+  }) async {
+    _setLoading(true);
+    try {
+      final toolIndex = _tools.indexWhere((t) => t.id == toolId);
+      if (toolIndex != -1) {
+        final updatedTool = _tools[toolIndex].copyWith(
+          status: ToolStatus.available,
+          condition: conditionAfterReturn,
+          clearBorrower: true,
+        );
+        await _inventoryRepo.updateTool(updatedTool);
+      }
 
-    final logIndex = _historyLogs.indexWhere(
-      (l) => l.toolId == toolId && !l.isReturned,
-    );
-    if (logIndex != -1) {
-      final now = DateTime.now();
-      final todayStr =
-          '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
-      final timeStr =
-          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-      _historyLogs[logIndex] = _historyLogs[logIndex].copyWith(
-        returnedDate: '$todayStr, $timeStr',
-        conditionAfterReturn: conditionAfterReturn,
+      final logIndex = _historyLogs.indexWhere(
+        (l) => l.toolId == toolId && !l.isReturned,
       );
+      if (logIndex != -1) {
+        final now = DateTime.now();
+        final todayStr =
+            '${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}';
+        final timeStr =
+            '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+        final updatedLog = _historyLogs[logIndex].copyWith(
+          returnedDate: '$todayStr, $timeStr',
+          conditionAfterReturn: conditionAfterReturn,
+        );
+        await _inventoryRepo.updateHistoryLog(updatedLog);
+      }
+    } catch (e) {
+      _errorMessage = 'Failed to return tool: $e';
+    } finally {
+      _setLoading(false);
     }
-    notifyListeners();
   }
 }

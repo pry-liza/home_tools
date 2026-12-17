@@ -36,8 +36,7 @@ class _ToolFormScreenState extends State<ToolFormScreen> {
     _condition = t?.condition ?? ToolCondition.good;
     _selectedImagePath = t?.imageUrl;
     final locations = context.read<InventoryProvider>().locations;
-    _locationId = t?.locationId ?? locations.first.id;
-  }
+    _locationId = t?.locationId ?? (locations.isNotEmpty ? locations.first.id : 'default');  }
 
   @override
   void dispose() {
