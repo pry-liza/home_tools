@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../catalog/catalog_screen.dart';
+import '../history/history_screen.dart';
 import '../home/home_screen.dart';
+import '../places/places_screen.dart';
 import '../profile/profile_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -11,35 +14,32 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0;
+  int _currentIndex = 0;
 
-  void _onTabTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  void _switchTab(int index) {
+    setState(() => _currentIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> screens = [
-      HomeScreen(
-        onNavigateToCatalog: () => _onTabTapped(1),
-        onNavigateToPlaces: () => _onTabTapped(2),
-        onNavigateToHistory: () => _onTabTapped(3),
-      ),
-      const _PlaceholderScreen(title: 'Catalog', subtitle: 'Екран каталогу інструментів (Лаб. №4)'),
-      const _PlaceholderScreen(title: 'Storage Locations', subtitle: 'Екран місць зберігання (Лаб. №4)'),
-      const _PlaceholderScreen(title: 'History', subtitle: 'Журнал видачі та повернення (Лаб. №4)'),
+    final screens = [
+      HomeScreen(onNavigateTab: _switchTab),
+      const CatalogScreen(),
+      const PlacesScreen(),
+      const HistoryScreen(),
       const ProfileScreen(),
     ];
 
     return Scaffold(
-      body: screens[_selectedIndex],
+      body: IndexedStack(
+        index: _currentIndex,
+        children: screens,
+      ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onTabTapped,
+        selectedIndex: _currentIndex,
         backgroundColor: AppTheme.surface,
-        indicatorColor: AppTheme.primaryYellow,
+        indicatorColor: AppTheme.primaryYellow.withValues(alpha: 0.35),
+        onDestinationSelected: _switchTab,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -52,8 +52,8 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Catalog',
           ),
           NavigationDestination(
-            icon: Icon(Icons.location_on_outlined),
-            selectedIcon: Icon(Icons.location_on),
+            icon: Icon(Icons.place_outlined),
+            selectedIcon: Icon(Icons.place),
             label: 'Places',
           ),
           NavigationDestination(
@@ -67,41 +67,6 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Profile',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  final String title;
-  final String subtitle;
-
-  const _PlaceholderScreen({required this.title, required this.subtitle});
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.construction_rounded, size: 56, color: AppTheme.primaryYellow),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.darkCharcoal),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.textSecondary),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

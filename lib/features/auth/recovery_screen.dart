@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_text_field.dart';
-import '../../data/repositories/auth_repository.dart';
+import '../../providers/auth_provider.dart';
 
 class RecoveryScreen extends StatefulWidget {
   const RecoveryScreen({super.key});
@@ -13,10 +14,17 @@ class RecoveryScreen extends StatefulWidget {
 
 class _RecoveryScreenState extends State<RecoveryScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _authRepository = AuthRepository();
   final _emailController = TextEditingController();
-  bool _isLoading = false;
   bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Скидаємо помилку, що могла лишитися з іншого екрана авторизації
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AuthProvider>().clearError();
+    });
+  }
 
   @override
   void dispose() {
@@ -30,26 +38,22 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
 
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    final auth = context.read<AuthProvider>();
+    final success = await auth.sendPasswordReset(_emailController.text);
+    if (!mounted) return;
 
-    try {
-      await _authRepository.sendPasswordResetEmail(email: _emailController.text);
-      if (mounted) {
-        _showSuccessDialog();
-      }
-    } on AuthExceptionMessage catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTheme.dangerRed,
-            content: Text(e.message, style: const TextStyle(color: Colors.white)),
+    if (success) {
+      _showSuccessDialog();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.dangerRed,
+          content: Text(
+            auth.errorMessage ?? 'Something went wrong',
+            style: const TextStyle(color: Colors.white),
           ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+        ),
+      );
     }
   }
 
@@ -100,11 +104,13 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final isLoading = auth.isLoading;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+          onPressed: isLoading ? null : () => Navigator.of(context).pop(),
         ),
       ),
       body: SafeArea(
@@ -143,7 +149,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                   hintText: 'Enter your email',
                   prefixIcon: Icons.mail_outline,
                   controller: _emailController,
-                  enabled: !_isLoading,
+                  enabled: !isLoading,
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -159,13 +165,13 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                 const SizedBox(height: 36),
                 CustomButton(
                   text: 'Restore',
-                  isLoading: _isLoading,
+                  isLoading: isLoading,
                   onPressed: _handleRestore,
                 ),
                 const SizedBox(height: 12),
                 Center(
                   child: TextButton.icon(
-                    onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                    onPressed: isLoading ? null : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back, size: 18, color: AppTheme.darkCharcoal),
                     label: const Text(
                       'Return to login',
@@ -181,4 +187,4 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       ),
     );
   }
-}
+}
