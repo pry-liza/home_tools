@@ -31,7 +31,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --android-skip-build-dependency-validation
 
       - name: Build Android APK (dev flavor)
-        run: flutter build apk --release --flavor dev
+        run: flutter build apk --release --flavor dev --android-skip-build-dependency-validation
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
