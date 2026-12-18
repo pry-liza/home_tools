@@ -28,7 +28,7 @@ jobs:
         run: flutter pub get
 
       - name: Run static analysis
-        run: flutter analyze --no-fatal-infos --android-skip-build-dependency-validation
+        run: flutter analyze --no-fatal-infos 
 
       - name: Build Android APK (dev flavor)
         run: flutter build apk --release --flavor dev --android-skip-build-dependency-validation
